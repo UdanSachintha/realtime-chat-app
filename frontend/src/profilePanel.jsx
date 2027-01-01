@@ -15,7 +15,6 @@ export default function ProfilePanel({
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
-  const [success, setSuccess] = useState("");
   const [profilePicture, setProfilePicture] = useState("");
   const [originalProfilePicture, setOriginalProfilePicture] = useState("");
 
@@ -72,7 +71,6 @@ export default function ProfilePanel({
     event.preventDefault();
 
     setError("");
-    setSuccess("");
     setSaving(true);
 
     try {
@@ -83,7 +81,6 @@ export default function ProfilePanel({
       setProfilePicture(data.user.profilePicture || "");
       setOriginalProfilePicture(data.user.profilePicture || "");
       setEditing(false);
-      setSuccess("Profile updated successfully!");
 
       onProfileUpdated(data);
     } catch (err) {
@@ -193,7 +190,6 @@ export default function ProfilePanel({
                 className="h-11 w-full rounded-lg bg-teal-700 text-sm font-bold text-white hover:bg-teal-800"
                 onClick={() => {
                   setEditing(true);
-                  setSuccess("");
                 }}
               >
                 Edit Profile
@@ -204,10 +200,6 @@ export default function ProfilePanel({
 
         {error && (
           <p className="profile-error">{error}</p>
-        )}
-
-        {success && (
-          <p className="profile-success">{success}</p>
         )}
       </div>
     </div>

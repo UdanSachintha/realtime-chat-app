@@ -61,6 +61,8 @@ function App() {
   const [editingText, setEditingText] = useState("");
   const [messageActionLoading, setMessageActionLoading] =
   useState(false);
+  const [deleteConfirmation, setDeleteConfirmation] = useState(null);
+  const [toast, setToast] = useState(null);
 
   const [messageInput, setMessageInput] = useState("");
   const [loadingChat, setLoadingChat] = useState(false);
@@ -83,6 +85,11 @@ function handleProfileUpdated(data) {
   const updatedUser = data.user;
 
   stopTyping();
+
+  setToast({
+    type: "success",
+    message: "Profile updated successfully",
+  });
 
   if (data.token) {
     sessionStorage.setItem("chatwave-token", data.token);
@@ -513,6 +520,16 @@ function onPrivateTypingUpdate(data) {
     });
   }, [messages, privateMessages, selectedChat]);
 
+  useEffect(() => {
+    if (!toast) return;
+
+    const timeoutId = window.setTimeout(() => {
+      setToast(null);
+    }, 3500);
+
+    return () => window.clearTimeout(timeoutId);
+  }, [toast]);
+
 
 function onPresenceList(data) {
   const ids = data?.onlineUserIds || [];
@@ -762,24 +779,32 @@ async function handleSaveEditedMessage(messageId) {
 async function handleDeleteMessage(messageId) {
   if (!selectedChat) return;
 
-  const confirmed = window.confirm(
-    "Delete this message for everyone?"
-  );
+  setDeleteConfirmation(messageId);
+  setMessageMenuId(null);
+}
 
-  if (!confirmed) return;
+async function confirmDeleteMessage() {
+  if (!deleteConfirmation || !selectedChat) return;
 
   try {
     setMessageActionLoading(true);
 
     await deletePrivateMessage(
       selectedChat,
-      messageId
+      deleteConfirmation
     );
 
-    setMessageMenuId(null);
+    setToast({
+      type: "success",
+      message: "Message deleted for everyone",
+    });
   } catch (error) {
-    alert(error.message);
+    setToast({
+      type: "error",
+      message: error.message || "Failed to delete message",
+    });
   } finally {
+    setDeleteConfirmation(null);
     setMessageActionLoading(false);
   }
 }
@@ -925,6 +950,66 @@ async function handleDeleteMessage(messageId) {
           onClose={() => setShowProfile(false)}
           onProfileUpdated={handleProfileUpdated}
         />
+      )}
+
+      {deleteConfirmation && (
+        <div
+          className="fixed inset-0 z-[100] grid place-items-center bg-black/40 px-4"
+          role="presentation"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) {
+              setDeleteConfirmation(null);
+            }
+          }}
+        >
+          <div
+            className="w-full max-w-sm rounded-xl border border-[#2a3942] bg-[#202c33] p-5 shadow-2xl"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="delete-message-title"
+          >
+            <h2
+              id="delete-message-title"
+              className="m-0 text-base font-semibold text-[#e9edef]"
+            >
+              Delete message?
+            </h2>
+            <p className="mb-5 mt-2 text-sm text-[#8696a0]">
+              This will delete the message for everyone.
+            </p>
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setDeleteConfirmation(null)}
+                disabled={messageActionLoading}
+                className="rounded-lg px-4 py-2 text-sm font-semibold text-[#aebac1] transition hover:bg-[#2a3942] disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={confirmDeleteMessage}
+                disabled={messageActionLoading}
+                className="rounded-lg bg-[#e05252] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#c94343] disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {messageActionLoading ? "Deleting..." : "Delete"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {toast && (
+        <div
+          className={`fixed right-4 top-4 z-[110] max-w-[calc(100%-32px)] rounded-lg border px-4 py-3 text-sm font-semibold shadow-xl ${
+            toast.type === "success"
+              ? "border-emerald-700 bg-[#173b32] text-[#d1fae5]"
+              : "border-red-700 bg-[#402626] text-[#fecaca]"
+          }`}
+          role={toast.type === "error" ? "alert" : "status"}
+        >
+          {toast.message}
+        </div>
       )}
     </main>
 
